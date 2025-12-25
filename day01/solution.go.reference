@@ -1,0 +1,94 @@
+package main
+
+import (
+	"bufio"
+	"fmt"
+	"io"
+	"os"
+	"strconv"
+	"strings"
+)
+
+const (
+	InitialValue = 50
+	DialSize     = 100
+)
+
+type Dial struct {
+	pos int
+}
+
+func NewDial(start int) *Dial {
+	return &Dial{pos: start}
+}
+
+func (d *Dial) Rotate(instruction string) (int, error) {
+	if len(instruction) < 2 {
+		return 0, fmt.Errorf("invalid instruction: %s", instruction)
+	}
+
+	dir := instruction[:1]
+	valStr := instruction[1:]
+
+	val, err := strconv.Atoi(valStr)
+	if err != nil {
+		return 0, fmt.Errorf("invalid number in instruction %q: %w", instruction, err)
+	}
+
+	crossings := val / DialSize
+	remainder := val % DialSize
+
+	if dir == "L" {
+		if d.pos != 0 && remainder >= d.pos {
+			crossings++
+		}
+		d.pos = (d.pos - remainder + DialSize) % DialSize
+	} else {
+		if d.pos+remainder >= DialSize {
+			crossings++
+		}
+		d.pos = (d.pos + remainder) % DialSize
+	}
+
+	return crossings, nil
+}
+
+func solve(r io.Reader) (int, error) {
+	d := NewDial(InitialValue)
+	totalCrossings := 0
+
+	scanner := bufio.NewScanner(r)
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" {
+			continue
+		}
+
+		crossings, err := d.Rotate(line)
+		if err != nil {
+			return 0, err
+		}
+		totalCrossings += crossings
+	}
+
+	if err := scanner.Err(); err != nil {
+		return 0, err
+	}
+
+	return totalCrossings, nil
+}
+
+func main() {
+	f, err := os.Open("input.txt")
+	if err != nil {
+		panic(err)
+	}
+	defer f.Close()
+
+	result, err := solve(f)
+	if err != nil {
+		panic(err)
+	}
+
+	fmt.Println("Part 2:", result)
+}
